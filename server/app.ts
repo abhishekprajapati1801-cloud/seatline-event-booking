@@ -1,18 +1,40 @@
-import { createServer } from 'node:http';
+import express from 'express';
+import { authRoutes } from './auth.ts';
+import { openDatabase } from './db.ts';
+import { handleError, HttpError } from './http.ts';
 
 interface AppOptions {
   databasePath: string;
   jwtSecret: string;
   now?: () => number;
+  staticDir?: string;
 }
 
-export function createApp(_options: AppOptions) {
-  const app = createServer((_request, response) => {
-    response.writeHead(404, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ error: { code: 'NOT_FOUND' } }));
+export function createApp({ databasePath, jwtSecret, now = Date.now, staticDir }: AppOptions) {
+  if (Buffer.byteLength(jwtSecret) < 32) throw new Error('JWT_SECRET must contain at least 32 bytes.');
+  const db = openDatabase(databasePath);
+  const app = express();
+  const { router: auth } = authRoutes(db, jwtSecret, now);
+  app.disable('x-powered-by');
+  app.use((_request, response, next) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Referrer-Policy', 'same-origin');
+    next();
   });
+  app.use('/api', (_request, response, next) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  app.use('/api', express.json({ limit: '16kb' }));
+  app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
+  app.use('/api/auth', auth);
+  app.use('/api', () => {
+    throw new HttpError(404, 'NOT_FOUND', 'This endpoint does not exist.');
+  });
+  if (staticDir) app.use(express.static(staticDir));
+  app.use(handleError);
   return {
     app,
-    close() {},
+    close: () => db.close(),
   };
 }
