@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventFixture, eventInput } from './events-support.ts';
+import { eventFixture } from './events-support.ts';
+import { startingTime } from './support.ts';
 
 async function reserved(t: import('node:test').TestContext) {
   const scenario = await eventFixture(t);
   const { request, adminToken, attendeeToken, createEvent } = scenario;
-  const event = await createEvent();
+  const event = await createEvent({ dateTime: new Date(startingTime + 3_600_000).toISOString() });
   const result = await request('/api/events/' + event.id + '/book', {
     method: 'POST', token: attendeeToken, body: { tickets: 2 },
   });
@@ -48,8 +49,8 @@ test('a previously downloaded ticket fails verification after cancellation', asy
 });
 
 test('tickets expire at the start instant', async t => {
-  const { verify, pass, attendeeToken, setTime } = await reserved(t);
-  setTime(Date.parse(eventInput.dateTime));
+  const { verify, pass, attendeeToken, setTime, event } = await reserved(t);
+  setTime(Date.parse(event.dateTime));
   assert.equal((await pass(attendeeToken)).status, 409);
   assert.equal((await verify()).body.verification.status, 'expired');
 });

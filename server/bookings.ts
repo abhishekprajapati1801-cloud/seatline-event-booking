@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { Router } from 'express';
 import type { Booking } from '../shared/contracts.ts';
-import { currentUser } from './auth.ts';
+import { parseCode, ticketCode, ticketStatus, verification } from '../shared/tickets.ts';
+import { currentUser, requireAdmin } from './auth.ts';
 import { writeTransaction } from './db.ts';
 import { activeEvent, eventView } from './events.ts';
 import type { EventRow } from './events.ts';
@@ -89,6 +90,20 @@ export function bookingRoutes(db: DatabaseSync, now: () => number) {
   });
 
   const history = Router();
+  history.get('/:id/ticket', (request, response) => {
+    const booking = bookingView(ownedBooking(db, request.params.id, currentUser(response).id));
+    if (ticketStatus(booking, now()) !== 'valid') {
+      throw new HttpError(409, 'TICKET_INACTIVE', 'This ticket is no longer active.');
+    }
+    response.json({ ticket: { booking, code: ticketCode(booking.id) } });
+  });
+  history.post('/verify', requireAdmin, (request, response) => {
+    const id = parseCode(record(request.body).code);
+    if (!id) return invalid({ code: 'Enter the complete SL1 code printed on the ticket.' });
+    const row = db.prepare(bookingSelect + ' WHERE b.id = ?').get(id) as BookingRow | undefined;
+    if (!row) throw new HttpError(404, 'TICKET_NOT_FOUND', 'No booking matches this ticket.');
+    response.json({ verification: verification(bookingView(row), now()) });
+  });
   history.get('/me', (_request, response) => {
     const rows = db.prepare(bookingSelect + ' WHERE b.user_id = ? ORDER BY b.booked_at_ms DESC, b.id')
       .all(currentUser(response).id) as unknown as BookingRow[];
