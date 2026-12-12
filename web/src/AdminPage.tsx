@@ -1,4 +1,5 @@
-import { CalendarDays, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, MapPin, Pencil, Plus, ScanLine, Trash2 } from 'lucide-react';
+import { VerifyTicket } from './tickets/VerifyTicket';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Event } from '../../shared/contracts';
@@ -138,6 +139,7 @@ function DeleteDialog({ event, client, close, done }: Complete & { event: Event;
 export function AdminPage({ client, notify }: { client: ApiClient; notify: (message: string) => void }) {
   const events = useResource<{ events: Event[] }>(client, '/events/manage');
   const [action, setAction] = useState<Action>();
+  const [checking, setChecking] = useState(false);
   const now = useNow();
   const rows = events.data?.events ?? [];
   const complete = {
@@ -150,10 +152,16 @@ export function AdminPage({ client, notify }: { client: ApiClient; notify: (mess
         <h1>Manage events</h1>
         <p>Publish event details and manage ticket availability.</p>
       </div>
+        <div className="ticket-actions">
+        <button className="button secondary" type="button" onClick={() => setChecking(true)}>
+          <ScanLine size={17} aria-hidden="true" />Verify ticket
+        </button>
         <button className="button primary" type="button" onClick={() => setAction({ type: 'create' })}>
           <Plus size={17} aria-hidden="true" />Create event
         </button>
+        </div>
       </header>
+      {checking && <VerifyTicket client={client} close={() => setChecking(false)} />}
       {events.loading && !rows.length && <p className="muted" role="status">Loading events…</p>}
       {events.error && <div className="form-stack"><ErrorNote>{events.error}</ErrorNote>
         <button className="button secondary self-start" type="button" onClick={events.refresh}>Try again</button>

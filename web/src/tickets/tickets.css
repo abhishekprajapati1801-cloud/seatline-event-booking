@@ -1,0 +1,26 @@
+.pass { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 14px; }
+.pass-banner { padding: 18px 22px; color: white; background: linear-gradient(118deg,#271637,#5b2ba2); overflow-wrap: anywhere; }
+.pass-banner span { text-transform: uppercase; font-size: .78rem; font-weight: 800; letter-spacing: .12em; color: var(--lime); }
+.pass-banner h3 { font-weight: 850; font-size: 1.48rem; line-height: 1.2; margin: 8px 0 5px; letter-spacing: -.035em; }
+.pass-banner p { font-size: .92rem; color: #f0e6fb; }
+.pass-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 16px 20px; gap: 12px; }
+.pass-fields dt { color: var(--muted); font-size: .82rem; }
+.pass-fields dd { font-weight: 800; overflow-wrap: anywhere; }
+.pass-code { text-align: center; border-top: 2px dashed var(--line); padding: 6px 12px 14px; }
+.pass-code img { margin-inline: auto; }
+.pass-code code { display: block; user-select: all; overflow-wrap: anywhere; font-size: .8rem; }
+.pass-code .text-button { display:inline-flex; align-items:center; gap:6px; margin-top: 8px; font-size:.88rem; }
+.pass-download { width:100%; margin-top: 4px; }
+.pass-check { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-wrap: anywhere; }
+.pass-check .status-pill { font-size: .88rem; }
+.ticket-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.ticket-actions .button { min-height: 40px; padding-inline: 12px; }
+@media(max-width: 930px) {
+  .booking-summary .ticket-actions { flex-direction: column; }
+}
+@media(max-width: 690px) {
+  .booking-summary .ticket-actions { grid-column:1 / -1; flex-direction:row; justify-self:stretch; }
+  .booking-summary .ticket-actions .button { flex:1; }
+  .ticket-actions { justify-content:flex-start; }
+  .pass-fields { padding: 14px; }
+}

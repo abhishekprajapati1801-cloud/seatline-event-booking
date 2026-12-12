@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { PDFDocument } from 'pdf-lib';
+import { PNG } from 'pngjs';
+import jsQR from 'jsqr';
 import type { Page } from '@playwright/test';
 import { demoAccounts } from '../../server/demo';
 import { startBrowserServer } from '../e2e-server';
@@ -18,6 +22,44 @@ async function signIn(page: Page, credentials = demoAccounts.attendee) {
 function eventCard(page: Page, name: string) {
   return page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
 }
+
+test('downloads a PDF and verifies the scanned reference before and after cancellation', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: 'Book Design Assembly' }).click();
+  await page.getByRole('button', { name: 'Confirm booking' }).click();
+  await expect(page.getByText('Booked 1 ticket for Design Assembly.')).toBeVisible();
+  await page.getByRole('link', { name: 'My bookings' }).click();
+  const card = eventCard(page, 'Design Assembly');
+  await card.getByRole('button', { name: 'View ticket' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Your ticket' });
+  const qr = dialog.getByRole('img', { name: 'Ticket QR code' });
+  await expect(qr).toBeVisible();
+  const { data, width, height } = PNG.sync.read(Buffer.from((await qr.getAttribute('src'))!.split(',')[1], 'base64'));
+  const scanned = jsQR(new Uint8ClampedArray(data), width, height)?.data;
+  expect(scanned).toMatch(/^SL1:[\da-f-]{36}$/);
+  await expect(dialog.getByText(scanned!, { exact: true })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download PDF' }).click();
+  const pdf = await PDFDocument.load(await readFile(await (await download).path()));
+  expect(pdf.getPageCount()).toBe(1);
+  expect(pdf.getTitle()).toContain('Design Assembly');
+  await page.keyboard.press('Escape');
+  const staff = await page.context().newPage();
+  await signIn(staff, demoAccounts.admin);
+  await staff.getByRole('link', { name: 'Manage events' }).click();
+  await staff.getByRole('button', { name: 'Verify ticket' }).click();
+  await staff.getByLabel('Ticket reference').fill(scanned!);
+  const check = staff.getByRole('button', { name: 'Check ticket' });
+  await check.click();
+  await expect(staff.getByText('Valid ticket')).toBeVisible();
+  await card.getByRole('button', { name: 'Cancel booking' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel booking' }).click();
+  await expect(card.getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'View ticket' })).toHaveCount(0);
+  await check.click();
+  await expect(staff.getByText('Booking cancelled')).toBeVisible();
+  await staff.close();
+});
 
 test('creates an attendee account and supports sign-out and sign-in', async ({ page }) => {
   await page.goto(server.url);

@@ -6,6 +6,7 @@ import type { ApiClient } from './api';
 import { categoryImage, dateLabel, hasStarted, money, timeLabel } from './format';
 import { useNow, useResource } from './hooks';
 import { Dialog, EmptyState, ErrorNote } from './ui';
+import { TicketDialog } from './tickets/TicketDialog';
 
 function CancelDialog({ booking, client, close, done, allowed }: {
   booking: Booking; client: ApiClient; close: () => void; done: () => void; allowed: boolean;
@@ -43,6 +44,7 @@ function CancelDialog({ booking, client, close, done, allowed }: {
 export function BookingsPage({ client, notify }: { client: ApiClient; notify: (message: string) => void }) {
   const bookings = useResource<{ bookings: Booking[] }>(client, '/bookings/me');
   const [selected, setSelected] = useState<Booking>();
+  const [ticketId, setTicketId] = useState<string>();
   const now = useNow();
   const rows = bookings.data?.bookings ?? [];
   return (
@@ -81,12 +83,17 @@ export function BookingsPage({ client, notify }: { client: ApiClient; notify: (m
               <span className="ticket-count"><Ticket size={16} aria-hidden="true" />{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'}</span>
               <strong>{money(booking.totalPrice)}</strong>
               {booking.status === 'confirmed' && !hasStarted(booking.event.dateTime, now) && (
-                <button type="button" className="button secondary" onClick={() => setSelected(booking)}>Cancel booking</button>
+                <div className="ticket-actions">
+                  {!booking.event.deleted && <button type="button" className="button primary"
+                    onClick={() => setTicketId(booking.id)}>View ticket</button>}
+                  <button type="button" className="button secondary" onClick={() => setSelected(booking)}>Cancel booking</button>
+                </div>
               )}
             </div>
           </article>
         ))}
       </div>
+      {ticketId && <TicketDialog id={ticketId} client={client} close={() => { setTicketId(undefined); bookings.refresh(); }} />}
       {selected && <CancelDialog booking={selected} client={client} allowed={!hasStarted(selected.event.dateTime, now)} close={() => setSelected(undefined)}
         done={() => { setSelected(undefined); bookings.refresh(); notify('Booking cancelled. The seats have been released.'); }} />}
     </div>
