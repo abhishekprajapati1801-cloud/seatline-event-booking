@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import { Router } from 'express';
 import { requireAdmin } from './auth.ts';
 import { sqliteCode, writeTransaction } from './db.ts';
+import { eventFilters } from './event-filters.ts';
 import { HttpError, invalid, record } from './http.ts';
-import { dateBoundary, instant, MAX_PRICE, MAX_SEATS, priceMinor, textValue, wholeNumber } from './validation.ts';
+import { instant, MAX_PRICE, MAX_SEATS, priceMinor, textValue, wholeNumber } from './validation.ts';
 import type { Event } from '../shared/contracts.ts';
 
 export interface EventRow {
@@ -112,62 +113,13 @@ function deleteEvent(db: DatabaseSync, id: string, now: number) {
   if (result.changes === 0) throw new HttpError(404, 'EVENT_NOT_FOUND', 'This event could not be found.');
 }
 
-function listEvents(db: DatabaseSync, now: number | null) {
-  const upcoming = now === null ? '' : 'AND starts_at_ms > ?';
-  const args = now === null ? [] : [now];
-  const rows = db.prepare(`SELECT * FROM events WHERE deleted_at_ms IS NULL ${upcoming} ORDER BY starts_at_ms, id`)
-    .all(...args) as unknown as EventRow[];
-  return rows.map(eventView);
-}
-
-function searchEvents(db: DatabaseSync, now: number, query: Record<string, unknown>) {
-  const conditions = ['deleted_at_ms IS NULL', 'starts_at_ms > ?'];
-  const args: SQLInputValue[] = [now];
-  const errors: Record<string, string> = {};
-  const read = (key: string) => {
-    const value = query[key];
-    if (value === undefined) return '';
-    if (typeof value !== 'string' || value.length > 120) {
-      errors[key] = 'Use one filter value of up to 120 characters.';
-      return '';
-    }
-    return value.trim();
-  };
-  const add = (condition: string, ...values: SQLInputValue[]) => {
-    conditions.push(condition);
-    args.push(...values);
-  };
-
-  const q = read('q').toLowerCase();
-  if (q) add('(instr(fold_text(name), ?) > 0 OR instr(fold_text(venue), ?) > 0)', q, q);
-  for (const key of ['name', 'venue'] as const) {
-    const value = read(key).toLowerCase();
-    if (value) add(`instr(fold_text(${key}), ?) > 0`, value);
+function listEvents(db: DatabaseSync, now: number | null, query?: Record<string, unknown>) {
+  const { conditions, args } = query ? eventFilters(query) : { conditions: [], args: [] };
+  conditions.push('deleted_at_ms IS NULL');
+  if (now !== null) {
+    conditions.push('starts_at_ms > ?');
+    args.push(now);
   }
-  const category = read('category').toLowerCase();
-  if (category) add('category = ?', category);
-
-  const from = read('from');
-  const to = read('to');
-  const start = from ? dateBoundary(from) : null;
-  const end = to ? dateBoundary(to, true) : null;
-  if (from && start === null) errors.from = 'Enter a valid start date.';
-  if (to && end === null) errors.to = 'Enter a valid end date.';
-  if (start !== null) add('starts_at_ms >= ?', start);
-  if (end !== null) add('starts_at_ms <= ?', end);
-  if (start !== null && end !== null && start > end) errors.to = 'Choose an end date on or after the start date.';
-
-  const min = read('minPrice');
-  const max = read('maxPrice');
-  const minimum = min && /^\d+(\.\d{1,2})?$/.test(min) ? priceMinor(Number(min)) : null;
-  const maximum = max && /^\d+(\.\d{1,2})?$/.test(max) ? priceMinor(Number(max)) : null;
-  if (min && minimum === null) errors.minPrice = 'Enter a valid minimum price.';
-  if (max && maximum === null) errors.maxPrice = 'Enter a valid maximum price.';
-  if (minimum !== null) add('price_minor >= ?', minimum);
-  if (maximum !== null) add('price_minor <= ?', maximum);
-  if (minimum !== null && maximum !== null && minimum > maximum) errors.maxPrice = 'Enter a maximum at least as high as the minimum.';
-  if (Object.keys(errors).length) invalid(errors);
-
   const rows = db.prepare(`SELECT * FROM events WHERE ${conditions.join(' AND ')} ORDER BY starts_at_ms, id`)
     .all(...args) as unknown as EventRow[];
   return rows.map(eventView);
@@ -179,7 +131,7 @@ export function eventRoutes(db: DatabaseSync, now: () => number) {
     response.json({ events: listEvents(db, now()) });
   });
   router.get('/search', (request, response) => {
-    response.json({ events: searchEvents(db, now(), request.query) });
+    response.json({ events: listEvents(db, now(), request.query) });
   });
   router.get('/manage', requireAdmin, (_request, response) => {
     response.json({ events: listEvents(db, null) });
