@@ -28,6 +28,17 @@ export function openDatabase(path: string) {
         deleted_at_ms INTEGER
       ) STRICT;
       CREATE INDEX IF NOT EXISTS events_upcoming ON events(starts_at_ms, id) WHERE deleted_at_ms IS NULL;
+      CREATE TABLE IF NOT EXISTS bookings (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id),
+        event_id TEXT NOT NULL REFERENCES events(id),
+        tickets INTEGER NOT NULL CHECK (tickets BETWEEN 1 AND 1000000),
+        ticket_price_minor INTEGER NOT NULL CHECK (ticket_price_minor BETWEEN 0 AND 100000000),
+        total_price_minor INTEGER NOT NULL CHECK (total_price_minor = tickets * ticket_price_minor),
+        booked_at_ms INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS bookings_user_history ON bookings(user_id, booked_at_ms DESC, id);
     `);
     db.function('fold_text', { deterministic: true }, value => String(value).toLowerCase());
     return db;

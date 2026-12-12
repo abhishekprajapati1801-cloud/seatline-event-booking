@@ -24,3 +24,14 @@ export interface Event {
 }
 
 export type EventInput = Omit<Event, 'id'>;
+
+export interface Booking {
+  id: string;
+  event: Event & { deleted: boolean };
+  userId: string;
+  tickets: number;
+  ticketPrice: number;
+  totalPrice: number;
+  bookedAt: string;
+  status: 'confirmed' | 'cancelled';
+}

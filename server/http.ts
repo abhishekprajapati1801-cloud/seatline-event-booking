@@ -19,7 +19,7 @@ export class HttpError extends Error {
   }
 }
 
-export function invalid(fields: Record<string, string>) {
+export function invalid(fields: Record<string, string>): never {
   throw new HttpError(422, 'VALIDATION_ERROR', 'Check the highlighted fields.', fields);
 }
 

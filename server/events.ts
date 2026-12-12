@@ -113,6 +113,22 @@ function deleteEvent(db: DatabaseSync, id: string, now: number) {
   if (result.changes === 0) throw new HttpError(404, 'EVENT_NOT_FOUND', 'This event could not be found.');
 }
 
+function addSeats(db: DatabaseSync, id: string, value: unknown): Event {
+  const seats = wholeNumber(record(value).seats, 1, MAX_SEATS);
+  if (seats === null) return invalid({ seats: 'Enter a positive whole number of seats.' });
+  return writeTransaction(db, () => {
+    const event = activeEvent(db, id);
+    if (event.capacity + seats > MAX_SEATS) {
+      throw new HttpError(409, 'CAPACITY_LIMIT', 'This would exceed the event capacity limit.');
+    }
+    const row = db.prepare(`
+      UPDATE events SET capacity = capacity + ?, available_seats = available_seats + ?
+      WHERE id = ? RETURNING *
+    `).get(seats, seats, id) as unknown as EventRow;
+    return eventView(row);
+  });
+}
+
 function listEvents(db: DatabaseSync, now: number | null, query?: Record<string, unknown>) {
   const { conditions, args } = query ? eventFilters(query) : { conditions: [], args: [] };
   conditions.push('deleted_at_ms IS NULL');
@@ -138,6 +154,9 @@ export function eventRoutes(db: DatabaseSync, now: () => number) {
   });
   router.post('/', requireAdmin, (request, response) => {
     response.status(201).json({ event: createEvent(db, request.body) });
+  });
+  router.post('/:id/add-seats', requireAdmin, (request, response) => {
+    response.json({ event: addSeats(db, request.params.id, request.body) });
   });
   router.put('/:id', requireAdmin, (request, response) => {
     response.json({ event: updateEvent(db, request.params.id, request.body) });
