@@ -7,7 +7,7 @@ import { writeTransaction } from './db.ts';
 import { activeEvent, eventView } from './events.ts';
 import type { EventRow } from './events.ts';
 import { HttpError, invalid, record } from './http.ts';
-import { MAX_SEATS, wholeNumber } from './validation.ts';
+import { wholeNumber } from './validation.ts';
 
 interface BookingRow extends EventRow {
   booking_id: string;
@@ -45,8 +45,8 @@ function ownedBooking(db: DatabaseSync, id: string, userId: string): BookingRow 
 }
 
 function createBooking(db: DatabaseSync, eventId: string, userId: string, input: unknown, now: () => number) {
-  const tickets = wholeNumber(record(input).tickets, 1, MAX_SEATS);
-  if (tickets === null) return invalid({ tickets: 'Enter a positive whole number of tickets.' });
+  const tickets = wholeNumber(record(input).tickets, 1, Number.MAX_SAFE_INTEGER);
+  if (tickets === null) return invalid({ tickets: 'Enter a positive whole number within the supported numeric range.' });
   return writeTransaction(db, () => {
     const event = activeEvent(db, eventId);
     const time = now();

@@ -114,8 +114,8 @@ function deleteEvent(db: DatabaseSync, id: string, now: number) {
 }
 
 function addSeats(db: DatabaseSync, id: string, value: unknown): Event {
-  const seats = wholeNumber(record(value).seats, 1, MAX_SEATS);
-  if (seats === null) return invalid({ seats: 'Enter a positive whole number of seats.' });
+  const seats = wholeNumber(record(value).seats, 1, Number.MAX_SAFE_INTEGER);
+  if (seats === null) return invalid({ seats: 'Enter a positive whole number within the supported numeric range.' });
   return writeTransaction(db, () => {
     const event = activeEvent(db, id);
     if (event.capacity + seats > MAX_SEATS) {

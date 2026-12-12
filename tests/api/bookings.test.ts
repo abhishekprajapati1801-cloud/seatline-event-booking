@@ -74,6 +74,7 @@ test('rejects over-capacity requests and allows a valid request for the last sea
   const rejected = await book(5);
   assert.equal(rejected.status, 409);
   assert.equal(rejected.body.error.code, 'INSUFFICIENT_SEATS');
+  assert.equal((await book(1_000_001)).body.error.code, 'INSUFFICIENT_SEATS');
   assert.equal(await availableSeats(), 4);
   assert.equal((await book(4)).status, 201);
   assert.equal((await book(1)).status, 409);
