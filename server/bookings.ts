@@ -8,7 +8,7 @@ import { writeTransaction } from './db.ts';
 import { activeEvent, eventView } from './events.ts';
 import type { EventRow } from './events.ts';
 import { HttpError, invalid, record } from './http.ts';
-import { wholeNumber } from './validation.ts';
+import { wholeNumber } from '../shared/validation.ts';
 
 interface BookingRow extends EventRow {
   booking_id: string;

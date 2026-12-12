@@ -5,7 +5,7 @@ import { requireAdmin } from './auth.ts';
 import { sqliteCode, writeTransaction } from './db.ts';
 import { eventFilters } from './event-filters.ts';
 import { HttpError, invalid, record } from './http.ts';
-import { instant, MAX_PRICE, MAX_SEATS, priceMinor, textValue, wholeNumber } from './validation.ts';
+import { instant, MAX_PRICE, MAX_SEATS, priceMinor, textValue, wholeNumber } from '../shared/validation.ts';
 import type { Event } from '../shared/contracts.ts';
 
 export interface EventRow {

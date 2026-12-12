@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => {
       proxy: { '/api': 'http://127.0.0.1:' + apiPort },
     },
     build: {
-      outDir: fileURLToPath(new URL('dist/', import.meta.url)),
+      target: 'es2022',
+      outDir: fileURLToPath(new URL(mode === 'demo' ? 'dist-demo/' : 'dist/', import.meta.url)),
       emptyOutDir: true,
     },
   };

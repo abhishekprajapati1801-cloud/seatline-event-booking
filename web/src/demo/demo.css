@@ -1,0 +1,8 @@
+.demo-notice { background:#2b1c3e; color:#f5f0ff; font-size:.88rem; }
+.demo-notice .shell { display:flex; gap:8px 18px; justify-content:space-between; align-items:center; padding:6px 0; }
+.demo-notice button { display:inline-flex; align-items:center; gap:6px; font-weight:800; color:var(--lime); min-height:34px; white-space:nowrap; }
+.demo-tag { font-size:.88rem; font-weight:800; }
+@media(max-width: 490px) {
+  .demo-notice { font-size:.8rem; }
+  .demo-tag { display:none; }
+}

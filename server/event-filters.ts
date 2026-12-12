@@ -1,6 +1,6 @@
 import type { SQLInputValue } from 'node:sqlite';
 import { invalid } from './http.ts';
-import { dateBoundary, priceMinor } from './validation.ts';
+import { dateBoundary, priceMinor } from '../shared/validation.ts';
 
 export function eventFilters(query: Record<string, unknown>) {
   const conditions: string[] = [];

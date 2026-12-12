@@ -22,6 +22,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:coverage
       - run: npm run build
+      - run: npm run build:demo
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v6

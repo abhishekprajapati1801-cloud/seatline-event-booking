@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, CalendarDays, LayoutGrid, MapPin, Mic2, Minus, Plus, Search, SlidersHorizontal, Theater, Trophy, Users } from 'lucide-react';
+import { CalendarDays, LayoutGrid, MapPin, Mic2, Minus, Plus, Search, SlidersHorizontal, Theater, Trophy, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Booking, Event } from '../../shared/contracts';
@@ -52,7 +52,6 @@ function EventCard({ event, now, onBook }: { event: Event; now: number; onBook: 
           <button className="button primary" type="button" disabled={started || soldOut}
             aria-label={started || soldOut ? undefined : 'Book ' + event.name} onClick={onBook}>
             {started ? 'Started' : soldOut ? 'Sold out' : 'Book'}
-            {!started && !soldOut && <ArrowRight size={16} aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -164,7 +163,7 @@ export function EventsPage({ client, notify }: { client: ApiClient; notify: (mes
           <button className="button hero-button" type="button" onClick={() => {
             document.getElementById('event-list-title')?.focus({ preventScroll: true });
             document.getElementById('event-list')?.scrollIntoView({ block: 'start' });
-          }}>Browse events <ArrowDown size={17} aria-hidden="true" /></button>
+          }}>Browse events</button>
         </div>
       </section>
 

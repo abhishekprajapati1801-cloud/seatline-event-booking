@@ -13,11 +13,13 @@
     "dev:web": "vite",
     "start": "node server/index.ts",
     "build": "vite build",
+    "build:demo": "vite build --mode demo",
+    "preview:demo": "vite preview --mode demo --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-reporter=spec tests/api/*.test.ts",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"server/*.ts\" --test-reporter=spec tests/api/*.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"server/*.ts\" --test-coverage-include=\"shared/*.ts\" --test-reporter=spec tests/api/*.test.ts",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run test && npm run build"
+    "check": "npm run typecheck && npm run test && npm run build && npm run build:demo"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.0",

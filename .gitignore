@@ -1,5 +1,11 @@
 node_modules/
 dist/
+dist-demo/
+prompts/
+*.bundle
+*.sqlite*
+*.pem
+*.key
 data/
 .env
 .env.*

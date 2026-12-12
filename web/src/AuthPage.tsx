@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Session } from '../../shared/contracts';
@@ -48,9 +47,8 @@ export function AuthPage({ onSession, notice }: { onSession: (session: Session) 
             <TextField label="Password" name="password" type="password" placeholder={registering ? 'At least 10 characters' : undefined}
               autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 10 : undefined}
               maxLength={128} required error={fields.password} />
-            <button type="submit" className="button primary justify-between" disabled={pending}>
+            <button type="submit" className="button primary" disabled={pending}>
               {pending ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
-              <ArrowRight size={18} aria-hidden="true" />
             </button>
           </form>
           <p className="auth-switch">
