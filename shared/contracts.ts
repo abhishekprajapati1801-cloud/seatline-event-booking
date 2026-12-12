@@ -11,3 +11,16 @@ export interface Session {
   user: User;
   token: string;
 }
+
+export interface Event {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  price: number;
+  availableSeats: number;
+}
+
+export type EventInput = Omit<Event, 'id'>;
