@@ -1,89 +1,83 @@
 # Seatline
 
-Seatline is a full-stack event ticket booking system for the Incubyte Software Craftsperson Apprenticeship kata. Attendees can register, find upcoming events, book several tickets at once, and cancel their bookings before the event starts. Organizers can create and edit events, add seats, and delete events from the public catalog.
+**A full-stack ticket booking app that protects the last available seat, even when two people book at once.**
 
-![Seatline event catalog with the search bar, category filters, and event cards](docs/screenshots/events.jpg)
+[Try the live demo](https://seatline-event-booking.freshdish5.chatgpt.site) · [Architecture](docs/architecture.md) · [REST API](docs/api.md) · [Test report](docs/test-report.md)
 
-## Run locally
+React 19 · TypeScript · Tailwind CSS · Express 5 · Node.js 24 · SQLite · Playwright
 
-Use Node.js 24 LTS, npm, and Git. If you received the Git bundle, clone it first. Run the remaining commands from the repository root.
+![Seatline event search and upcoming events](docs/screenshots/demo.jpg)
 
-~~~bash
-git clone Abhishek-Prajapati.bundle seatline
-cd seatline
+## Try a booking
+
+1. Open the [demo](https://seatline-event-booking.freshdish5.chatgpt.site), search for **Foundry**, and book two tickets to **Neon Nights Live**.
+2. Open **My bookings** and select **View ticket**. Download the PDF or copy the reference below the QR code.
+3. Go to **Manage events**, choose **Verify ticket**, and paste the reference.
+4. Cancel the booking and check the same reference again. The ticket shows as cancelled and both seats return to inventory.
+
+The public demo uses sample data in the current browser tab. Visitors can explore both roles without credentials. No payment is collected. Use **Reset demo** to start over. Run the full application below to test real authentication, persistent SQLite storage, and concurrent bookings.
+
+## Engineering highlights
+
+- **Inventory integrity.** A SQLite write transaction covers the availability check, seat update and booking record. Tests run competing requests through independent connections.
+- **Ticket lifecycle.** The QR contains a versioned random reference. Organizer verification checks the current booking and event state, including after the PDF was downloaded.
+- **Pricing.** Integer paise avoid floating-point arithmetic in stored totals. A booking keeps the checkout price even if an organizer changes the event.
+- **Access control.** The server checks ownership for cancellations and ticket downloads. Only organizers can edit events, add seats and verify references.
+- **Testing.** The suite includes 34 API tests and seven browser tests, with real QR decoding, PDF parsing, cancellation and mobile layouts.
+
+| Ticket and QR reference | Organizer workspace |
+| --- | --- |
+| <img src="docs/screenshots/ticket.png" alt="Ticket for two with QR code and PDF download" width="300"> | ![Organizer view](docs/screenshots/manage.jpg) |
+
+## Run the full application
+
+Use Node.js 24 and npm. Clone this repository and start both servers.
+
+~~~sh
+git clone https://github.com/abhishekprajapati1801-cloud/seatline-event-booking.git
+cd seatline-event-booking
 npm ci
 npm run setup -- --demo
 npm run dev
 ~~~
 
-Open **http://127.0.0.1:5173**. Vite proxies API requests to Express on **http://127.0.0.1:3000**. Setup generates a random JWT secret in a local `.env` file and initializes `data/seatline.sqlite`. The demo events are dated relative to the first setup so the catalog opens with upcoming events.
+Open [localhost on port 5173](http://127.0.0.1:5173). Vite proxies the API to Express on port 3000. Setup generates a random signing secret in `.env` and creates `data/seatline.sqlite`. These accounts are for local testing only.
 
-| Local demo account | Email | Password |
+| Role | Email | Local password |
 | --- | --- | --- |
 | Attendee | `demo@seatline.test` | `SeatlineDemo123!` |
 | Organizer | `organizer@seatline.test` | `SeatlineDemo123!` |
 
-Start as the attendee. Search for **Foundry**, book two tickets for **Neon Nights Live**, then cancel from **My bookings** and check that the seats are available again. Next, sign in as the organizer to create an event, update its details, add seats, and delete it. **Five-a-Side Finals** starts sold out so its disabled booking control is visible immediately.
+For a fresh empty database, run `npm run setup` without the demo flag in a new checkout. See [.env.example](.env.example) for optional organizer settings. To serve the production build locally, stop the development servers, run `npm run build` and then `npm start`. Open [port 3000](http://127.0.0.1:3000).
 
-To run a built copy from one process, stop the development servers, then run `npm run build` and `npm start`. Express serves the API and React build at **http://127.0.0.1:3000**. For an empty database, run `npm run setup` on a fresh checkout without `--demo`. See [the environment template](.env.example) for the optional organizer account fields and database path.
+## Project layout
 
-## Screenshots
+| Path | Purpose |
+| --- | --- |
+| [server](server) | Express endpoints, authentication, SQLite transactions and validation |
+| [shared](shared) | API contracts, ticket rules, catalog fixtures and input validation |
+| [web/src](web/src) | React workspace, account screens, event search and organizer tools |
+| [web/src/tickets](web/src/tickets) | Ticket view, organizer verification and lazy-loaded PDF generation |
+| [web/src/demo](web/src/demo) | Browser-only adapter for the public interactive demo |
+| [tests](tests) | HTTP integration, concurrency and browser scenarios |
 
-| [Booking two tickets](docs/screenshots/booking.jpg) | [My bookings](docs/screenshots/my-bookings.jpg) | [Organizer workspace](docs/screenshots/manage.jpg) | [Mobile catalog](docs/screenshots/mobile.jpg) |
-| --- | --- | --- | --- |
-| Quantity, live availability, and the total before confirmation | Confirmed and cancelled tickets with their original prices | Event editing, seat additions, and deletion controls | Search and booking controls on a narrow screen |
+## Verify the project
 
-## Design and business rules
-
-The React SPA uses HTML5, CSS, Tailwind, and Vite. Express exposes the TypeScript REST API. SQLite stores users, events, and bookings in a file. `shared/contracts.ts` defines the JSON shapes the API and UI use.
-
-- **Identity.** Registration grants attendee access. Express verifies signed bearer tokens, loads the account from SQLite, and checks its current role on organizer routes. Passwords are salted and hashed with scrypt. Tokens expire after two hours.
-- **Inventory.** Booking and cancellation acquire a SQLite write lock before reading the inventory or booking status they will update. A failed write rolls back both records. Database constraints enforce unique event codes, foreign keys, valid statuses, and available seats within capacity. Two independent connections can compete for the last seat, and only one can get it.
-- **Money and time.** The interface displays Indian rupees and IST. The database stores integer paise and UTC timestamps. Each booking stores its unit price and total at checkout. At the start instant the booking and cancellation windows both close. Date-only search bounds represent inclusive days in IST.
-- **Event edits and deletion.** Organizer edits preserve current stock unless the API request supplies `availableSeats`. Increasing stock through `add-seats` increases capacity by the same amount. Deleting an event removes it from the catalog and reserves its code. Existing bookings retain their event reference, and the owner can cancel before its scheduled start.
-
-## REST API
-
-Use JSON request bodies and send `Authorization: Bearer <token>` for authenticated requests. Errors use `{ "error": { "code": "...", "message": "...", "fields": {} } }`, with `fields` included for errors tied to particular inputs.
-
-| Method and path | Access | Request or result |
-| --- | --- | --- |
-| `POST /api/auth/register` | Public | `name`, `email`, `password` → user and token, `201` |
-| `POST /api/auth/login` | Public | `email`, `password` → user and token |
-| `GET /api/auth/me` | Authenticated | Current user |
-| `GET /api/events` | Authenticated | Upcoming events in start order |
-| `GET /api/events/search` | Authenticated | Upcoming events that match the supplied filters |
-| `POST /api/events` | Organizer | Event details → created event, `201` |
-| `GET /api/events/manage` | Organizer | All non-deleted events, including past events |
-| `PUT /api/events/:id` | Organizer | Updated event details, with optional `availableSeats` |
-| `DELETE /api/events/:id` | Organizer | Removes the event from listings, `204` |
-| `POST /api/events/:id/add-seats` | Organizer | `{ "seats": 50 }` → updated event |
-| `POST /api/events/:id/book` | Authenticated | `{ "tickets": 2 }` → confirmed booking, `201` |
-| `GET /api/bookings/me` | Authenticated | Current user's bookings |
-| `POST /api/bookings/:id/cancel` | Booking owner | Booking marked cancelled with seats restored |
-
-An event body uses `code`, `name`, `venue`, `category`, `dateTime`, `price`, and `availableSeats`. Event codes are trimmed and uppercased. Use an explicit time zone for `dateTime`, such as `2027-01-23T19:30:00+05:30`, and a numeric price with up to two decimal places. Capacity and price are each bounded at 1,000,000 in their stated units. Ticket and seat addition requests require positive JSON integers.
-
-The search route combines `q` (name or venue), `name`, `venue`, `category`, `from`, `to`, `minPrice`, and `maxPrice`. Text search is case-insensitive. Category matches an entire category name. Date and price ranges include their endpoints.
-
-## Tests and TDD
-
-~~~bash
-npm run typecheck
+~~~sh
+npm run check
 npm run test:coverage
-npm run build
 npx playwright install chromium --only-shell
 npm run test:e2e
 ~~~
 
-See the [test report](docs/test-report.md) for the recorded results. The API suite uses HTTP requests and isolated SQLite files, including separate server threads for concurrency checks. The Playwright suite serves the built React application against its own seeded SQLite file. The [GitHub Actions workflow](.github/workflows/verify.yml) defines the same checks for a hosted repository.
+[GitHub Actions](.github/workflows/verify.yml) checks types, runs the API suite, builds both versions and exercises the interfaces in Chromium. To preview the static build independently, run `npm run build:demo` and `npm run preview:demo`.
 
-The Git history shows failing authentication, event, and booking tests before their implementations. The event catalog refactor reuses one listing query and moves filter parsing into its own module while the contract tests stay green.
+## Scope
+
+Seatline tracks reservations and their status. It does not process payments or record one-time admission. A valid scan confirms the current reservation. Real-world check-in would also need an atomic redemption step, an operator audit trail and a policy for partial group arrivals.
 
 ## My AI Usage
 
-I used **OpenAI Codex** to implement the assessment in a fresh repository. Codex translated the brief into API contract tests, ran each test group against the missing behavior, generated the Express and SQLite implementation, built the React interface, and prepared the documentation, CI workflow, and Git bundle. It also ran the verification commands and captured the application screenshots. The implementation and verification work in this project is AI-generated, and every assisted commit includes a Codex co-author trailer.
+This portfolio project grew from an event booking exercise. OpenAI Codex generated the implementation, tests, CI workflow, documentation and ticket features. OpenAI ImageGen produced the [event images](docs/image-prompts.md). The development history records test-first changes, AI co-authorship and subsequent refactoring.
 
-**OpenAI ImageGen** generated the original event photography used in the demo. The [image prompts](docs/image-prompts.md) identify the assets and their generation requests. The [Codex chat history](prompts/openai-codex.jsonl) preserves the original saved conversation records in JSONL. The candidate name and local file paths are redacted.
-
-The test-first workflow made the expected behavior explicit before implementation. For example, the rollback tests force a write to fail after the first update and check that stock and booking status agree. The browser suite then follows the attendee and organizer workflows using the built app and a real database. These checks provide concrete evidence for reviewing the AI-generated changes.
+A useful lesson from the tests was that the lifetime of a login session and the lifetime of a ticket are independent. An early expiry test advanced the clock beyond the login lifetime and tested authentication by mistake. Moving the event inside that window made the test exercise the exact booking cutoff. Private assessment conversations are excluded from this public copy.
