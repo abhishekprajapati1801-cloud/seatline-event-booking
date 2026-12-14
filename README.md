@@ -2,7 +2,7 @@
 
 **A full-stack ticket booking app that protects the last available seat, even when two people book at once.**
 
-[Try the live demo](https://seatline-event-booking.freshdish5.chatgpt.site) · [Architecture](docs/architecture.md) · [REST API](docs/api.md) · [Test report](docs/test-report.md)
+[Try the live demo](https://abhishekprajapati1801-cloud.github.io/seatline-event-booking/) · [Architecture](docs/architecture.md) · [REST API](docs/api.md) · [Test report](docs/test-report.md)
 
 React 19 · TypeScript · Tailwind CSS · Express 5 · Node.js 24 · SQLite · Playwright
 
@@ -10,7 +10,7 @@ React 19 · TypeScript · Tailwind CSS · Express 5 · Node.js 24 · SQLite · P
 
 ## Try a booking
 
-1. Open the [demo](https://seatline-event-booking.freshdish5.chatgpt.site), search for **Foundry**, and book two tickets to **Neon Nights Live**.
+1. Open the [demo](https://abhishekprajapati1801-cloud.github.io/seatline-event-booking/), search for **Foundry**, and book two tickets to **Neon Nights Live**.
 2. Open **My bookings** and select **View ticket**. Download the PDF or copy the reference below the QR code.
 3. Go to **Manage events**, choose **Verify ticket**, and paste the reference.
 4. Cancel the booking and check the same reference again. The ticket shows as cancelled and both seats return to inventory.
@@ -70,7 +70,7 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ~~~
 
-[GitHub Actions](.github/workflows/verify.yml) checks types, runs the API suite, builds both versions and exercises the interfaces in Chromium. To preview the static build independently, run `npm run build:demo` and `npm run preview:demo`.
+[GitHub Actions](.github/workflows/verify.yml) checks types, runs the API suite, builds both versions and exercises the interfaces in Chromium. On main, the workflow publishes the verified demo build to GitHub Pages. To preview the static build independently, run `npm run build:demo` and `npm run preview:demo`.
 
 ## Scope
 

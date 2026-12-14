@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
   const apiPort = process.env.PORT ?? env.PORT ?? '3000';
   return {
     root: fileURLToPath(new URL('web/', import.meta.url)),
+    base: mode === 'demo' ? './' : '/',
     plugins: [react(), tailwindcss()],
     server: {
       host: '127.0.0.1',

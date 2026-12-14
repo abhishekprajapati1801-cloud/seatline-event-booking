@@ -22,5 +22,5 @@ export const categoryLabel = (name: string) => name.slice(0, 1).toUpperCase() + 
 export const localInput = (iso: string) => new Date(Date.parse(iso) + 330 * 60_000).toISOString().slice(0, 16);
 
 export function categoryImage(category: string) {
-  return '/images/' + (categories.includes(category) ? category : 'hero') + '.webp';
+  return import.meta.env.BASE_URL + 'images/' + (categories.includes(category) ? category : 'hero') + '.webp';
 }
